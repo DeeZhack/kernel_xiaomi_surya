@@ -2013,61 +2013,70 @@ int do_execve_file(struct file *file, void *__argv, void *__envp)
 }
 
 int do_execve(struct filename *filename,
-	const char __user *const __user *__argv,
-	const char __user *const __user *__envp)
+               const char __user *const __user *__argv,
+               const char __user *const __user *__envp)
 {
-	struct user_arg_ptr argv = { .ptr.native = __argv };
-	struct user_arg_ptr envp = { .ptr.native = __envp };
+        int fd = AT_FDCWD;
+        int flags = 0;
+        struct user_arg_ptr argv = { .ptr.native = __argv };
+        struct user_arg_ptr envp = { .ptr.native = __envp };
 #ifdef CONFIG_KSU
-	ksu_handle_execveat((int *)AT_FDCWD, &filename, &argv, &envp, 0);
+        ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 #endif
-	return do_execveat_common(AT_FDCWD, filename, argv, envp, 0);
+        return do_execveat_common(fd, filename, argv, envp, flags);
 }
 
 int do_execveat(int fd, struct filename *filename,
-		const char __user *const __user *__argv,
-		const char __user *const __user *__envp,
-		int flags)
+                 const char __user *const __user *__argv,
+                 const char __user *const __user *__envp,
+                 int flags)
 {
-	struct user_arg_ptr argv = { .ptr.native = __argv };
-	struct user_arg_ptr envp = { .ptr.native = __envp };
-
-	return do_execveat_common(fd, filename, argv, envp, flags);
+        struct user_arg_ptr argv = { .ptr.native = __argv };
+        struct user_arg_ptr envp = { .ptr.native = __envp };
+#ifdef CONFIG_KSU
+        ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+#endif
+        return do_execveat_common(fd, filename, argv, envp, flags);
 }
 
 #ifdef CONFIG_COMPAT
 static int compat_do_execve(struct filename *filename,
-	const compat_uptr_t __user *__argv,
-	const compat_uptr_t __user *__envp)
+                         const compat_uptr_t __user *__argv,
+                         const compat_uptr_t __user *__envp)
 {
-	struct user_arg_ptr argv = {
-		.is_compat = true,
-		.ptr.compat = __argv,
-	};
-	struct user_arg_ptr envp = {
-		.is_compat = true,
-		.ptr.compat = __envp,
-	};
+        int fd = AT_FDCWD;
+        int flags = 0;
+        struct user_arg_ptr argv = {
+                .is_compat = true,
+                .ptr.compat = __argv,
+        };
+        struct user_arg_ptr envp = {
+                .is_compat = true,
+                .ptr.compat = __envp,
+        };
 #ifdef CONFIG_KSU
-	ksu_handle_execveat((int *)AT_FDCWD, &filename, &argv, &envp, 0);
+        ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 #endif
-	return do_execveat_common(AT_FDCWD, filename, argv, envp, 0);
+        return do_execveat_common(fd, filename, argv, envp, flags);
 }
 
 static int compat_do_execveat(int fd, struct filename *filename,
-			      const compat_uptr_t __user *__argv,
-			      const compat_uptr_t __user *__envp,
-			      int flags)
+                               const compat_uptr_t __user *__argv,
+                               const compat_uptr_t __user *__envp,
+                               int flags)
 {
-	struct user_arg_ptr argv = {
-		.is_compat = true,
-		.ptr.compat = __argv,
-	};
-	struct user_arg_ptr envp = {
-		.is_compat = true,
-		.ptr.compat = __envp,
-	};
-	return do_execveat_common(fd, filename, argv, envp, flags);
+        struct user_arg_ptr argv = {
+                .is_compat = true,
+                .ptr.compat = __argv,
+        };
+        struct user_arg_ptr envp = {
+                .is_compat = true,
+                .ptr.compat = __envp,
+        };
+#ifdef CONFIG_KSU
+        ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+#endif
+        return do_execveat_common(fd, filename, argv, envp, flags);
 }
 #endif
 
